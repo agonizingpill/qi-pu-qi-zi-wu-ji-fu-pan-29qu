@@ -28,3 +28,10 @@ def install(app):
     async def conflict(request: Request, exc: IntegrityError):
         log.info('database constraint rejected trace=%s', getattr(request.state, 'trace_id', 'unknown'))
         return JSONResponse({'detail': '编号或引用冲突，请刷新后重试'}, status_code=409)
+
+    from domain.appeal_engine import Rejected
+
+    @app.exception_handler(Rejected)
+    async def rejected(request: Request, exc: Rejected):
+        log.info('appeal request rejected trace=%s', getattr(request.state, 'trace_id', 'unknown'))
+        return JSONResponse({'detail': str(exc)}, status_code=409)

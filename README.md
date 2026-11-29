@@ -8,8 +8,9 @@
 
 - 对局原件 `matches`，字段为 `white`（白方）、`black`（黑方）、`round_no`（轮次）、`open`（复核中）。模型约束位于 `backend/domain/matches_model.py`，规则位于 `matches_service.py`。
 - 棋钟与手次 `plies`，字段为 `game`（对局）、`number`（手次）、`gap`（棋钟差秒）、`capture_claim`（记录提子数）、`replayed`（重放提子数）、`repeat_move`（重复落点）、`witness`（已重放）、`adjudicated`（勘误后确认）。模型约束位于 `backend/domain/plies_model.py`，规则位于 `plies_service.py`。
-- 嫌疑签条 `referee_flags`，字段为 `ply`（手次号）、`reason`（模型复核方向）、`holdout`（留出正确率）、`token`（计算号）。模型约束位于 `backend/domain/referee_flags_model.py`，规则位于 `referee_flags_service.py`。
+- 嫌疑签条 `referee_flags`，字段为 `ply`（手次号）、`reason`（模型复核方向）、`holdout`（留出正确率）、`token`（计算号）、`model_version`（算分时的模型版本）。模型约束位于 `backend/domain/referee_flags_model.py`，规则位于 `referee_flags_service.py`。
 - 裁判勘误本 `errata`，字段为 `flag`（嫌疑签条）、`official`（签认提子数）、`corrigendum`（勘误说明）。模型约束位于 `backend/domain/errata_model.py`，规则位于 `errata_service.py`。
+- 签条异议 `appeals`，字段为 `flag`（嫌疑签条）、`status`（open/closed/unrecomputable）、`model_version`（签条当时的模型）、`items`（待查项）、`candidates`（备选值）、`verified`（已查实值）、`revision`（试算版本）、`min_changes`（最少改动项数）、`combinations`（并列的最小组合）。模型约束位于 `backend/domain/appeals_model.py`，试算位于 `appeal_engine.py`，规则位于 `appeals_service.py`。
 
 团队为模拟的6 人裁判组，维护业余联赛现场棋谱。
 
@@ -55,6 +56,9 @@ Compose 运行 Nginx、Python FastAPI、独立 Redis 消费进程、SQL 数据�
 | 棋钟与手次 | `/plies` /plies/attach-ply，/plies/verify-replay | `frontend/src/pages/plies.js` |
 | 嫌疑签条 | `/referee_flags` /referee_flags/triage，/referee_flags/attach-flag | `frontend/src/pages/referee_flags.js` |
 | 裁判勘误本 | `/errata` /errata/issue-erratum | `frontend/src/pages/errata.js` |
+| 签条异议 | `/appeals` /appeals/open，/appeals/apply-trial，/appeals/record-reading，/appeals/resume | `frontend/src/pages/appeals.js` |
+
+签条异议的处理约定：复核员只针对待查项填备选值，试算一律使用签条记录的 `model_version`；引擎输出能改变分类且改动项最少的组合，并列组合全部保留。实读值报来后固定已查实项并重算，旧版本试算（revision 不符）不再采用。中断后 `/appeals/resume` 沿用已查实值重排。实读值已能改变分类，或其余备选都改不了分类，即结案，原签条照留。缺少当时的算分依据（模型版本不可复现或标签无法由原件复算）时标记 `unrecomputable`，不臆造结果。
 
 SQL 实体与约束在 `backend/domain` 下维护。前端使用原生 ES modules。核心算子为 SGDClassifier hinge。在固定种子生成的三类模拟原件特征上训练 SGD hinge，按类留出 27 条，回传判别分数。
 

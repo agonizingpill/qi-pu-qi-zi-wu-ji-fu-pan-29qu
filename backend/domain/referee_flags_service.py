@@ -19,4 +19,5 @@ def attach_flag(conn, user, data):
     row=outcome['input']['source']; metrics=outcome['result']
     need(not get(conn,plies,row['code'])['adjudicated'],'原件已经勘误')
     return insert(conn,referee_flags,code=data.code,ply=row['code'],reason=metrics['label'],
-                  holdout=metrics['held_accuracy'],token=data.token)
+                  holdout=metrics['held_accuracy'],token=data.token,
+                  model_version=metrics.get('model_version'))

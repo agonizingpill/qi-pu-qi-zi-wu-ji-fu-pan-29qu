@@ -3,9 +3,23 @@ from pathlib import Path
 from traceback import print_exc
 
 from core.queueing import QUEUE, broker
+from domain import appeal_engine
 from domain.learning import calculate
 
 pulse = Path('/tmp/compute-heartbeat')
+
+OPERATIONS = {
+    'appeal_trial': lambda payload: appeal_engine.evaluate(
+        payload['source'], payload['label'], payload.get('model_version'), payload['items'],
+        payload.get('candidates') or {}, payload.get('verified') or {}),
+}
+
+
+def run(payload):
+    operation = payload.get('operation')
+    handler = OPERATIONS.get(operation)
+    return handler(payload) if handler else calculate(payload)
+
 
 def serve():
     while True:
@@ -17,7 +31,7 @@ def serve():
         job = json.loads(item)
         status = {'owner': job['owner'], 'input': job['input']}
         try:
-            status.update(status='ready', result=calculate(job['input']))
+            status.update(status='ready', result=run(job['input']))
         except ValueError as exc:
             status.update(status='rejected', detail=str(exc))
         except Exception:

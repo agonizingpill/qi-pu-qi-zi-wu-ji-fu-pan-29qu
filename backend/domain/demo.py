@@ -18,6 +18,7 @@ FIXTURES = [
   'ply': 'MV-31',
   'reason': '原件人工复盘',
   'holdout': 0,
-  'token': 'initial'}]),
+  'token': 'initial',
+  'model_version': None}]),
     (errata, [{'code': 'ER-14', 'flag': 'FLAG-00', 'official': 2, 'corrigendum': '历史只读样条'}]),
 ]

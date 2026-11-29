@@ -13,8 +13,9 @@ def submit(user, payload):
     token = uuid4().hex
     item = {'token': token, 'owner': user['sub'], 'input': payload}
     with broker.pipeline() as pipe:
-        pipe.set(f'compute:{token}', json.dumps({'owner': user['sub'], 'status': 'queued'}), ex=86400)
-        pipe.rpush(QUEUE, json.dumps(item))
+        pipe.set(f'compute:{token}', json.dumps({'owner': user['sub'], 'status': 'queued'},
+                                                ensure_ascii=False), ex=86400)
+        pipe.rpush(QUEUE, json.dumps(item, ensure_ascii=False))
         pipe.execute()
     return {'token': token, 'status': 'queued'}
 
